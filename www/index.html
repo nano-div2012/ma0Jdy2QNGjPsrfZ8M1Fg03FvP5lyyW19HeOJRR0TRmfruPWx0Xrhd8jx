@@ -1,11 +1,418 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Deep Gpt v2.3.0 - #By kiyo</title>
+<style>
+:root{
+  --accent:#e11d2e; --accent2:#8a0f1c; --bg:#0a0a0c; --bg2:#141418;
+  --card:#1a1a20; --text:#f0f0f2; --muted:#8a8a95; --border:#2a2a32;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:'Segoe UI',system-ui,sans-serif}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text)}
+#app{height:100%;display:flex;flex-direction:column;position:relative}
+#wallpaperLayer{position:fixed;inset:0;background-size:cover;background-position:center;z-index:0;pointer-events:none}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;z-index:1;background:transparent}
+.screen.active{display:flex}
+/* ---------- LOGIN ---------- */
+#loginScreen{align-items:center;justify-content:center;background:var(--bg);z-index:50}
+.logoBig{width:110px;height:110px;border-radius:28px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+ display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:#fff;
+ box-shadow:0 0 40px rgba(225,29,46,.4);margin-bottom:18px}
+.appTitle{font-size:26px;font-weight:700;margin-bottom:4px}
+.appSub{font-size:12px;color:var(--muted);margin-bottom:26px}
+.loginBox{width:min(92%,360px);display:flex;flex-direction:column;gap:10px}
+.loginBox input{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 16px;
+ color:var(--text);font-size:15px;outline:none;width:100%}
+.loginBox input:focus{border-color:var(--accent)}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:13px;font-size:15px;
+ font-weight:600;cursor:pointer;width:100%}
+.btn:active{opacity:.8}
+.hpBar{display:none;width:min(92%,320px);height:18px;background:#1c1c22;border:1px solid var(--border);
+ border-radius:6px;overflow:hidden;position:relative;margin-top:16px}
+.hpBar.show{display:block}
+.hpFill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}
+.hpTxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+ font-size:11px;color:#fff;font-weight:700;text-shadow:0 1px 2px #000}
+/* ---------- TOP BAR ---------- */
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(10,10,12,.85);
+ backdrop-filter:blur(10px);border-bottom:1px solid var(--border);flex-shrink:0}
+.iconBtn{background:var(--card);border:1px solid var(--border);border-radius:10px;width:38px;height:38px;
+ display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);font-size:17px}
+.modelName{flex:1;text-align:center;font-size:15px;font-weight:600;cursor:pointer}
+.modelName small{color:var(--muted);font-weight:400}
+/* ---------- SIDE PANEL ---------- */
+#panel{position:fixed;top:0;left:0;bottom:0;width:min(80%,300px);background:var(--bg2);z-index:40;
+ transform:translateX(-105%);transition:transform .25s;display:flex;flex-direction:column;
+ border-right:1px solid var(--border)}
+#panel.open{transform:translateX(0)}
+#panelScrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:39;display:none}
+#panelScrim.show{display:block}
+.panelHead{padding:16px;display:flex;align-items:center;justify-content:space-between}
+.panelUser{padding:0 16px 12px;font-size:16px;font-weight:600;border-bottom:1px solid var(--border)}
+.panelSub{padding:12px 16px 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+#historyList{flex:1;overflow-y:auto;padding:4px 0}
+.histItem{padding:11px 16px;cursor:pointer;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.histItem:hover,.histItem.active{background:var(--card)}
+.histItem .del{float:right;color:var(--muted);font-size:13px}
+.panelFoot{display:flex;justify-content:space-between;padding:14px 16px;border-top:1px solid var(--border)}
+/* ---------- CHAT ---------- */
+#chatArea{flex:1;overflow-y:auto;padding:14px 12px 6px;display:flex;flex-direction:column;gap:12px;z-index:1}
+.bubble{max-width:82%;padding:11px 14px;border-radius:16px;font-size:14.5px;line-height:1.5;
+ word-wrap:break-word;white-space:pre-wrap;position:relative}
+.bubUser{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.bubAI{align-self:flex-start;background:var(--card);border:1px solid var(--border);
+ border-bottom-left-radius:4px;color:var(--text)}
+.bubAI.glass{background:rgba(255,255,255,.08)!important;backdrop-filter:blur(10px);
+ border:1px solid rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.bubAI img{max-width:100%;border-radius:10px;margin-top:8px;display:block}
+.aiActions{display:flex;gap:14px;align-self:flex-start;padding:2px 6px;font-size:13px;color:var(--muted)}
+.aiActions span{cursor:pointer}
+.imgActions{display:flex;gap:8px;margin-top:8px}
+.imgActions button{background:var(--accent);border:none;color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer}
+.codeBlock{position:relative;background:#0d0d12;border:1px solid var(--border);border-radius:10px;
+ padding:10px;margin-top:8px;overflow-x:auto}
+.codeBlock pre{font-family:monospace;font-size:12px;white-space:pre}
+.copyCode{position:absolute;top:5px;right:5px;background:var(--card);border:1px solid var(--border);
+ color:var(--text);border-radius:6px;font-size:10px;padding:3px 8px;cursor:pointer}
+.typing{align-self:flex-start;color:var(--muted);font-size:13px;padding:6px 4px}
+#homeHero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:1}
+#homeHero .logoBig{width:90px;height:90px;font-size:34px;margin:0;box-shadow:none}
+#greetText{font-size:20px;font-weight:600;text-align:center;padding:0 20px}
+#greetSub{font-size:12px;color:var(--muted)}
+.hidden{display:none!important}
+/* ---------- INPUT BAR ---------- */
+#inputBar{display:flex;align-items:flex-end;gap:8px;padding:10px 12px;background:rgba(10,10,12,.85);
+ backdrop-filter:blur(10px);border-top:1px solid var(--border);flex-shrink:0;z-index:2}
+#inputWrap{flex:1;background:var(--card);border:1px solid var(--border);border-radius:22px;
+ display:flex;align-items:flex-end;padding:6px 8px;gap:6px}
+#chatInput{flex:1;background:none;border:none;color:var(--text);font-size:14.5px;outline:none;
+ resize:none;max-height:100px;padding:8px 4px;line-height:1.4}
+#sendBtn{background:var(--accent);color:#fff;border:none;border-radius:50%;width:36px;height:36px;
+ font-size:16px;cursor:pointer;flex-shrink:0}
+#plusMenu{position:absolute;bottom:70px;left:12px;background:var(--bg2);border:1px solid var(--border);
+ border-radius:12px;overflow:hidden;display:none;z-index:30;min-width:230px}
+#plusMenu.show{display:block}
+.plusItem{padding:12px 16px;font-size:14px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.plusItem:hover{background:var(--card)}
+#attachedPreview{display:none;align-items:center;gap:8px;font-size:12px;color:var(--muted);
+ padding:4px 12px;background:rgba(10,10,12,.85)}
+#attachedPreview.show{display:flex}
+#attachedPreview img{width:34px;height:34px;object-fit:cover;border-radius:6px}
+/* ---------- BOTTOM NAV ---------- */
+#bottomNav{display:flex;justify-content:space-around;align-items:center;background:var(--bg2);
+ border-top:1px solid var(--border);padding:8px 0 12px;flex-shrink:0;z-index:2}
+.navBtn{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);cursor:pointer;
+ font-size:10px;padding:4px 14px;border-radius:14px}
+.navBtn.active{color:var(--text);background:var(--card)}
+.navBtn .ico{font-size:20px}
+/* ---------- PROJECT FILES ---------- */
+.fileCard{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);
+ border-radius:12px;padding:12px;margin:10px 12px}
+.fileCard .ficon{font-size:26px}
+.fileCard .fmeta{flex:1;font-size:13px}
+.fileCard .fmeta small{color:var(--muted);display:block}
+.fileCard button{background:var(--accent);border:none;color:#fff;border-radius:8px;padding:7px 12px;font-size:12px;cursor:pointer}
+.folderRow{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--border)}
+/* ---------- SETTINGS ---------- */
+#settingsScreen .content,#themeScreen .content{flex:1;overflow-y:auto;padding:14px}
+.profileCard{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);
+ border-radius:14px;padding:16px;margin-bottom:16px}
+.avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));
+ display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff}
+.setRow{display:flex;align-items:center;justify-content:space-between;background:var(--card);
+ border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;font-size:14px}
+.setRow .arrow{color:var(--muted)}
+.colorDots{display:flex;gap:10px;flex-wrap:wrap;padding:4px 0 14px}
+.dot{width:38px;height:38px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.dot.sel{border-color:#fff}
+.bubPrev{padding:10px 14px;border-radius:14px;font-size:13px;display:inline-block;margin-bottom:10px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.backBtn{background:none;border:none;color:var(--text);font-size:20px;cursor:pointer;padding:6px 12px}
+/* ---------- (!) FEATURES POPUP ---------- */
+#featPanel{position:fixed;top:0;right:0;bottom:0;width:min(85%,320px);background:var(--bg2);z-index:45;
+ transform:translateX(105%);transition:transform .25s;overflow-y:auto;padding:18px;
+ border-left:1px solid var(--border)}
+#featPanel.open{transform:translateX(0)}
+#featPanel h3{margin-bottom:12px;font-size:17px}
+#featPanel .featItem{background:var(--card);border:1px solid var(--border);border-radius:10px;
+ padding:12px;margin-bottom:10px;font-size:13px;line-height:1.5}
+#featPanel code{color:var(--accent);font-weight:700}
+/* toast */
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--card);
+ border:1px solid var(--border);color:var(--text);padding:10px 18px;border-radius:10px;font-size:13px;
+ z-index:99;display:none}
+</style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
-</body>
-</html>
+<body>
+<div id="wallpaperLayer"></div>
+<div id="app">
+
+<!-- ================= LOGIN ================= -->
+<div id="loginScreen" class="screen active">
+  <div class="logoBig">DG</div>
+  <div class="appTitle">Deep Gpt</div>
+  <div class="appSub">v2.3.0 — #By kiyo</div>
+  <div class="loginBox">
+    <input id="loginName" placeholder="Nama kamu">
+    <input id="loginEmail" type="email" placeholder="Email / Akun Google">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button class="btn" id="loginBtn">Masuk</button>
+  </div>
+  <div class="hpBar" id="hpBar"><div class="hpFill" id="hpFill"></div><div class="hpTxt" id="hpTxt">0%</div></div>
+</div>
+
+<!-- ================= CHAT ================= -->
+<div id="chatScreen" class="screen">
+  <div class="topbar">
+    <div class="iconBtn" id="menuBtn">☰</div>
+    <div class="modelName" id="modelLabel">Deep Gpt v2.3 <small id="modeTag"></small></div>
+    <div class="iconBtn" id="featBtn">!</div>
+    <div class="iconBtn" id="newChatTop">✏️</div>
+  </div>
+  <div id="homeHero">
+    <div class="logoBig">DG</div>
+    <div id="greetText">Selamat datang</div>
+    <div id="greetSub"></div>
+  </div>
+  <div id="chatArea"></div>
+  <div id="attachedPreview"></div>
+  <div id="inputBar">
+    <div class="iconBtn" id="plusBtn" style="border-radius:50%">＋</div>
+    <div id="inputWrap">
+      <textarea id="chatInput" rows="1" placeholder="Chat with Deep Gpt"></textarea>
+      <div class="iconBtn" id="micBtn" style="background:none;border:none">🎙️</div>
+    </div>
+    <button id="sendBtn">➤</button>
+  </div>
+  <div id="plusMenu">
+    <div class="plusItem" id="pmPhoto">🖼️ <span id="t_photo">Kirim Foto Kamu ke Deep Gpt</span></div>
+    <div class="plusItem" id="pmFile">📄 <span id="t_file">Kirim File Kamu ke Deep Gpt</span></div>
+  </div>
+  <input type="file" id="filePhoto" accept="image/*" class="hidden">
+  <input type="file" id="fileAny" class="hidden">
+</div>
+
+<!-- ================= PROJECT FILES ================= -->
+<div id="projectScreen" class="screen">
+  <div class="topbar"><div class="modelName" id="projTitle">Preview</div></div>
+  <div id="projectList" style="flex:1;overflow-y:auto"></div>
+</div>
+
+<!-- ================= EMPTY SLOT (Kode) ================= -->
+<div id="codeScreen" class="screen">
+  <div class="topbar"><div class="modelName" id="codeTitle">Kode</div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px" id="codeEmpty">⚙️ Slot fitur masa depan</div>
+</div>
+
+<!-- ================= SETTINGS ================= -->
+<div id="settingsScreen" class="screen">
+  <div class="topbar"><div class="modelName" id="setTitle">Setting</div><div class="iconBtn" id="logoutBtn">⏻</div></div>
+  <div class="content">
+    <div class="profileCard">
+      <div class="avatar" id="profAvatar">?</div>
+      <div><div style="font-weight:600;font-size:16px" id="profName"></div>
+      <div style="color:var(--muted);font-size:12px" id="profEmail"></div>
+      <div style="font-size:11px;margin-top:4px;color:var(--accent)" id="profRole"></div></div>
+    </div>
+    <div class="setRow" id="rowTheme">🎨 <span id="t_theme">Tema</span><span class="arrow">›</span></div>
+    <div class="setRow" id="rowWall">🏞️ <span id="t_wall">Wallpaper</span><span class="arrow">›</span></div>
+    <div class="setRow" id="rowLang">🌐 <span id="t_lang">Bahasa</span><span class="arrow">›</span></div>
+    <div class="setRow" id="rowUncen">🔓 <span id="t_uncen">Mode Bebas (NSFW)</span>
+      <span><button class="btn" style="width:auto;padding:6px 14px" id="uncenBtn">OFF</button></span></div>
+    <div class="setRow" id="rowUncen2">🚫 <span id="t_nosen">No Sensor</span>
+      <span><button class="btn" style="width:auto;padding:6px 14px" id="nosenBtn">OFF</button></span></div>
+    <div class="setRow" id="rowClear">🗑️ <span id="t_clear">Hapus semua obrolan</span><span class="arrow">›</span></div>
+  </div>
+</div>
+
+<!-- ================= THEME SUB-SCREEN ================= -->
+<div id="themeScreen" class="screen">
+  <div class="topbar"><button class="backBtn" id="themeBack">◄----</button><div class="modelName" id="themeTitle">Tema</div></div>
+  <div class="content">
+    <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Warna Tema</div>
+    <div class="colorDots" id="themeDots"></div>
+    <div style="font-size:13px;color:var(--muted);margin:14px 0 8px">Tema Bubble Chat</div>
+    <div class="colorDots" id="bubbleDots"></div>
+  </div>
+</div>
+
+<!-- ================= BOTTOM NAV ================= -->
+<div id="bottomNav">
+  <div class="navBtn active" data-scr="chatScreen"><span class="ico">💬</span><span id="n1">Chat</span></div>
+  <div class="navBtn" data-scr="projectScreen"><span class="ico">🗂️</span><span id="n2">Proyek</span></div>
+  <div class="navBtn" data-scr="codeScreen"><span class="ico">&lt;/&gt;</span><span id="n3">Kode</span></div>
+  <div class="navBtn" data-scr="settingsScreen"><span class="ico">⚙️</span><span id="n4">Setting</span></div>
+</div>
+</div>
+
+<!-- ================= SIDE PANEL ================= -->
+<div id="panelScrim"></div>
+<div id="panel">
+  <div class="panelHead"><div style="font-weight:700">DG · Deep Gpt</div><div class="iconBtn">🔔</div></div>
+  <div class="panelUser" id="panelUserName"></div>
+  <div class="panelSub" id="t_hist">Chat history</div>
+  <div id="historyList"></div>
+  <div class="panelFoot">
+    <div class="iconBtn" id="gearBtn">⚙️</div>
+    <div class="iconBtn" id="newChatPanel">✏️</div>
+  </div>
+</div>
+
+<!-- ================= FEATURES PANEL (!) ================= -->
+<div id="featPanel">
+  <h3 id="t_feat">Daftar Perintah Tersembunyi</h3>
+  <div class="featItem"><code>/Png</code> — Buat gambar: <code>/Png naga merah di atas gunung</code>. Wajib untuk buat/edit gambar.</div>
+  <div class="featItem"><code>/Pin</code> — Cari gambar: <code>/Pin kucing lucu</code>. Bisa langsung download.</div>
+  <div class="featItem"><code>/Hd</code> — HD-in gambar/video: <code>/hd 1080p</code> atau <code>/hd 4k</code>. Pilih 360p/420p/720p/1080p/4K.</div>
+  <div class="featItem"><code>/nsfw</code> — Aktifkan Mode Bebas (jawaban tanpa filter).</div>
+  <div class="featItem"><code>/no sensor</code> — Matikan semua sensor jawaban AI.</div>
+  <div class="featItem">Kirim foto + <code>/Png edit jadi ...</code> untuk mengedit gambar.</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= KONFIG ================= */
+const THEMES={
+ merah:{a:"#e11d2e",b:"#8a0f1c"},ungu:{a:"#8b3dff",b:"#4a1a8a"},oranye:{a:"#ff7a1a",b:"#a34700"},
+ biru:{a:"#1a7aff",b:"#003a8a"},hijau:{a:"#18b45a",b:"#0a5c2e"},pink:{a:"#ff4d9d",b:"#991a54"},
+ cyan:{a:"#00e5ff",b:"#007a8a"}
+};
+const BUBBLES=[{id:"default",n:"Default"},{id:"red",n:"Merah"},{id:"purple",n:"Ungu"},{id:"blue",n:"Biru"},
+ {id:"green",n:"Hijau"},{id:"pink",n:"Pink"},{id:"glass",n:"Glass"}];
+/* Folder index — identitas developer (password palsu khusus Deep Gpt) */
+const INDEX_DB={name:"Kiyo",email:"kiyo.developer@gmail.com",fakePass:"deepgpt-kiyo-2026"};
+const S=JSON.parse(localStorage.getItem("deepgpt_state")||"null")||{
+ user:null,theme:"merah",bubble:"default",lang:"id",wall:null,walls:[],wallBright:40,
+ chats:[],currentChat:null,files:[],nsfw:false,nosensor:false
+};
+function save(){localStorage.setItem("deepgpt_state",JSON.stringify(S));}
+const $=id=>document.getElementById(id);
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200);}
+
+/* ================= I18N ================= */
+const I18N={
+ id:{morning:"Selamat pagi",noon:"Selamat siang",afternoon:"Selamat sore",night:"Selamat malam",
+  hist:"Chat history",theme:"Tema",wall:"Wallpaper",lang:"Bahasa",uncen:"Mode Bebas (NSFW)",nosen:"No Sensor",
+  clear:"Hapus semua obrolan",photo:"Kirim Foto Kamu ke Deep Gpt",file:"Kirim File Kamu ke Deep Gpt",
+  feat:"Daftar Perintah Tersembunyi",chat:"Chat",proj:"Proyek",kode:"Kode",set:"Setting",dev:"Developer",mem:"Member"},
+ en:{morning:"Good morning",noon:"Good afternoon",afternoon:"Good evening",night:"Good night",
+  hist:"Chat history",theme:"Theme",wall:"Wallpaper",lang:"Language",uncen:"Free Mode (NSFW)",nosen:"No Sensor",
+  clear:"Delete all chats",photo:"Send Your Photo to Deep Gpt",file:"Send Your File to Deep Gpt",
+  feat:"Hidden Command List",chat:"Chat",proj:"Projects",kode:"Code",set:"Settings",dev:"Developer",mem:"Member"},
+ jp:{morning:"おはようございます",noon:"こんにちは",afternoon:"こんばんは",night:"おやすみなさい",
+  hist:"チャット履歴",theme:"テーマ",wall:"壁紙",lang:"言語",uncen:"無制限モード (NSFW)",nosen:"ノーセンサー",
+  clear:"すべてのチャットを削除",photo:"写真をDeep Gptに送信",file:"ファイルをDeep Gptに送信",
+  feat:"隠しコマンド一覧",chat:"チャット",proj:"プロジェクト",kode:"コード",set:"設定",dev:"開発者",mem:"メンバー"}
+};
+function T(k){return (I18N[S.lang]||I18N.id)[k]||k;}
+function applyLang(){
+ $("t_hist").textContent=T("hist");$("t_theme").textContent=T("theme");$("t_wall").textContent=T("wall");
+ $("t_lang").textContent=T("lang");$("t_uncen").textContent=T("uncen");$("t_nosen").textContent=T("nosen");
+ $("t_clear").textContent=T("clear");$("t_photo").textContent=T("photo");$("t_file").textContent=T("file");
+ $("n1").textContent=T("chat");$("n2").textContent=T("proj");$("n3").textContent=T("kode");$("n4").textContent=T("set");
+ $("t_feat").textContent=T("feat");updateGreeting();
+}
+
+/* ================= WIB & SAPAAN ================= */
+function wibHour(){const now=new Date();const utc=now.getTime()+now.getTimezoneOffset()*60000;
+ return Math.floor((utc+7*3600000)/3600000)%24;}
+function updateGreeting(){
+ const h=wibHour();const g=h>=4&&h<11?"morning":h>=11&&h<15?"noon":h>=15&&h<19?"afternoon":"night";
+ const name=S.user?S.user.name.split(" ")[0]:"";
+ $("greetText").textContent=T(g)+", "+name;
+ const now=new Date();const utc=now.getTime()+now.getTimezoneOffset()*60000;
+ const wib=new Date(utc+7*3600000);
+ $("greetSub").textContent="WIB "+String(wib.getHours()).padStart(2,"0")+":"+String(wib.getMinutes()).padStart(2,"0");
+}
+setInterval(updateGreeting,30000);
+
+/* ================= TEMA & WALLPAPER ================= */
+function applyTheme(){
+ const t=THEMES[S.theme];const r=document.documentElement.style;
+ r.setProperty("--accent",t.a);r.setProperty("--accent2",t.b);
+ S.wall?($("wallpaperLayer").style.backgroundImage=`url(${S.wall})`):$("wallpaperLayer").style.backgroundImage="none";
+ $("wallpaperLayer").style.opacity=S.wall?(S.wallBright/100):1;
+ document.querySelectorAll(".screen").forEach(s=>{
+   if(s.id!=="loginScreen")s.style.background=S.wall?"transparent":"var(--bg)";});
+ save();
+}
+function buildThemeDots(){
+ const d=$("themeDots");d.innerHTML="";
+ Object.keys(THEMES).forEach(k=>{const dot=document.createElement("div");
+  dot.className="dot"+(S.theme===k?" sel":"");
+  dot.style.background=`linear-gradient(135deg,${THEMES[k].a},${THEMES[k].b})`;
+  dot.onclick=()=>{S.theme=k;save();applyTheme();buildThemeDots();toast("Tema: "+k);};d.appendChild(dot);});
+ const bd=$("bubbleDots");bd.innerHTML="";
+ BUBBLES.forEach(b=>{const dot=document.createElement("div");
+  dot.className="dot"+(S.bubble===b.id?" sel":"");
+  dot.style.background=b.id==="glass"?"linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,.1))":b.id==="default"?"#2a2a32":THEMES[b.id]?THEMES[b.id].a:"#2a2a32";
+  dot.title=b.n;
+  dot.onclick=()=>{S.bubble=b.id;save();buildThemeDots();toast("Bubble: "+b.n);};bd.appendChild(dot);});
+}
+function bubClass(){return S.bubble==="glass"?"bubble bubAI glass":"bubble bubAI";}
+
+/* ================= LOGIN (folder index) ================= */
+function hpAnim(onDone){
+ const bar=$("hpBar"),fill=$("hpFill"),txt=$("hpTxt");bar.classList.add("show");
+ let p=0;const iv=setInterval(()=>{
+  p+=Math.random()*12+6;if(p>=100){p=100;clearInterval(iv);fill.style.width="100%";txt.textContent="100%";
+   setTimeout(()=>{bar.classList.remove("show");fill.style.width="0%";onDone();},350);return;}
+  fill.style.width=p+"%";txt.textContent=Math.floor(p)+"%";
+  if(p<15)txt.title="cek akun";if(p>90)txt.title="cek folder index / pindah database";
+ },180);
+}
+$("loginBtn").onclick=()=>{
+ const name=$("loginName").value.trim(),email=$("loginEmail").value.trim(),pass=$("loginPass").value;
+ if(!name||!email){toast("Isi nama dan email dulu");return;}
+ hpAnim(()=>{
+  const isDev=(email.toLowerCase()===INDEX_DB.email&&pass===INDEX_DB.fakePass);
+  S.user={name:isDev?INDEX_DB.name:name,email:email,role:isDev?"dev":"member"};
+  save();enterApp();
+ });
+};
+function enterApp(){
+ $("loginScreen").classList.remove("active");
+ $("chatScreen").classList.add("active");
+ $("panelUserName").textContent=S.user.name+(S.user.role==="dev"?" ⚡":"");
+ $("profName").textContent=S.user.name;$("profEmail").textContent=S.user.email;
+ $("profAvatar").textContent=S.user.name[0].toUpperCase();
+ $("profRole").textContent=(S.user.role==="dev"?T("dev"):T("mem"))+" · v2.3.0";
+ if(!S.currentChat)newChat();
+ applyTheme();applyLang();renderHistory();renderFiles();updateModeTag();
+}
+
+/* ================= MODE TAGS ================= */
+function updateModeTag(){
+ let t=[];if(S.nsfw)t.push("NSFW");if(S.nosensor)t.push("NO SENSOR");
+ $("modeTag").textContent=t.length?"· "+t.join(" + ")+" ·":"";
+ $("uncenBtn").textContent=S.nsfw?"ON":"OFF";$("nosenBtn").textContent=S.nosensor?"ON":"OFF";
+}
+
+/* ================= NAVIGASI ================= */
+function showScreen(id){
+ ["chatScreen","projectScreen","codeScreen","settingsScreen","themeScreen"].forEach(s=>$(s).classList.toggle("active",s===id));
+ document.querySelectorAll(".navBtn").forEach(b=>b.classList.toggle("active",b.dataset.scr===id));
+ if(id==="chatScreen")updateGreeting();
+}
+document.querySelectorAll(".navBtn").forEach(b=>b.onclick=()=>showScreen(b.dataset.scr));
+$("rowTheme").onclick=()=>showScreen("themeScreen");
+$("themeBack").onclick=()=>showScreen("settingsScreen");
+$("gearBtn").onclick=()=>{closePanel();showScreen("settingsScreen");};
+$("logoutBtn").onclick=()=>{S.user=null;save();location.reload();};
+$("rowClear").onclick=()=>{S.chats=[];S.currentChat=null;newChat();save();renderHistory();toast("Semua obrolan dihapus");};
+
+/* ================= CHATS ================= */
+function curChat(){return S.chats.find(c=>c.id===S.currentChat);}
+function newChat(){
+ if(S.currentChat){const c=curChat();if(c&&c.msgs.length===0){/* kosong tetap dipakai */}}
+ S.currentChat="chat_"+Date.now();
+ S.chats.unshift({id:S.currentChat,title:"Obrolan baru",msgs:[]});
+ save();renderHistory();renderChat();
+}
+$("newChatTop").onclick=newChat;$
+
+Ce message est moins performant qu'un message qui serait inclus dans un plan payant. Les abonnements sont sur https://darklm.fr/#offres.
